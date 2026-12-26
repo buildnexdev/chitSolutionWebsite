@@ -26,6 +26,14 @@ import {
   steps,
   stories,
 } from './content';
+import {
+  fetchPublicChitGroups,
+  submitWebsiteEnquiry,
+  type PublicChitGroup,
+} from './publicApi';
+
+const inr = (value: number) =>
+  `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
 function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -89,11 +97,25 @@ function CountUp({ to, suffix }: { to: number; suffix: string }) {
 export default function App() {
   const [menu, setMenu] = useState(false);
   const [sent, setSent] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinBusy, setJoinBusy] = useState(false);
   const [hero, setHero] = useState(0);
+  const [liveGroups, setLiveGroups] = useState<PublicChitGroup[]>([]);
+  const [memberName, setMemberName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [location, setLocation] = useState('');
+  const [groupId, setGroupId] = useState<number | ''>('');
+  const [chitAmount, setChitAmount] = useState('');
 
   useEffect(() => {
     const timer = window.setInterval(() => setHero((i) => (i + 1) % 2), 6500);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    void fetchPublicChitGroups()
+      .then(setLiveGroups)
+      .catch(() => setLiveGroups([]));
   }, []);
 
   const go = (id: string) => {
@@ -101,9 +123,35 @@ export default function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const onContact = (event: FormEvent<HTMLFormElement>) => {
+  const selectedGroup = liveGroups.find((item) => item.groupId === groupId) ?? null;
+
+  const startJoin = (group?: PublicChitGroup) => {
+    if (group) {
+      setGroupId(group.groupId);
+      setChitAmount(group.totalChitValue ? String(group.totalChitValue) : '');
+    }
+    go('join');
+  };
+
+  const onContact = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSent(true);
+    setJoinError(null);
+    setJoinBusy(true);
+    try {
+      await submitWebsiteEnquiry({
+        memberName: memberName.trim(),
+        mobileNumber: mobileNumber.replace(/\D/g, ''),
+        location: location.trim(),
+        groupId: typeof groupId === 'number' ? groupId : null,
+        groupName: selectedGroup?.groupName ?? '',
+        chitAmount: Number(chitAmount) || selectedGroup?.totalChitValue || 0,
+      });
+      setSent(true);
+    } catch (err) {
+      setJoinError(err instanceof Error ? err.message : 'Unable to submit enquiry.');
+    } finally {
+      setJoinBusy(false);
+    }
   };
 
   return (
@@ -143,8 +191,8 @@ export default function App() {
         <a className="btn ghost" href={APP_LOGIN_URL}>
           Staff login
         </a>
-        <button className="btn gold" type="button" onClick={() => go('contact')}>
-          Join a scheme
+        <button className="btn gold" type="button" onClick={() => go('join')}>
+          Join now
         </button>
         <button className="burger" type="button" aria-label="Menu" onClick={() => setMenu((o) => !o)}>
           {menu ? <X size={20} /> : <Menu size={20} />}
@@ -188,7 +236,7 @@ export default function App() {
         </div>
         <div className="hero-actions fade-later">
           <button className="btn gold lg shine" type="button" onClick={() => go('schemes')}>
-            View schemes <ArrowRight className="nudge" size={18} />
+            View groups <ArrowRight className="nudge" size={18} />
           </button>
           <button className="btn light lg" type="button" onClick={() => go('how')}>
             How a chit works
@@ -321,36 +369,67 @@ export default function App() {
 
       <section className="band" id="schemes">
         <Reveal>
-          <p className="kicker">Schemes</p>
-          <h2>Plans that fit a real goal</h2>
+          <p className="kicker">Chit groups</p>
+          <h2>Groups open to join</h2>
           <p className="lead">
-            Choose duration and value. Contribution, bonus, and monthly figures are shown up front.
+            These are the same groups from Chit Solution. Member count is live from enrolment.
           </p>
         </Reveal>
         <div className="scheme-grid">
-          {schemes.map((item, index) => (
-            <Reveal key={`${item.value}-${item.months}`} className={`d${index}`}>
-              <article className={`scheme${item.popular ? ' popular' : ''}`}>
-                {item.popular ? <span className="tag">Most joined</span> : null}
-                <p className="scheme-term">{item.months} months</p>
-                <h3>{item.value}</h3>
-                <ul>
-                  <li>
-                    Contribution <b>{item.contribution}</b>
-                  </li>
-                  <li>
-                    Benefit <b>{item.bonus}</b>
-                  </li>
-                  <li>
-                    About <b>{item.monthly}</b> / month
-                  </li>
-                </ul>
-                <button type="button" className="btn gold" onClick={() => go('contact')}>
-                  Join this scheme
-                </button>
-              </article>
-            </Reveal>
-          ))}
+          {liveGroups.length > 0
+            ? liveGroups.map((item, index) => (
+                <Reveal key={item.groupId} className={`d${index}`}>
+                  <article className="scheme">
+                    <p className="scheme-term">{item.chitType || 'Group'}</p>
+                    <h3>{item.groupName}</h3>
+                    <ul>
+                      <li>
+                        Chit amount <b>{inr(item.totalChitValue)}</b>
+                      </li>
+                      <li>
+                        Monthly <b>{inr(item.monthlySubscriptionAmount)}</b>
+                      </li>
+                      <li>
+                        Members{' '}
+                        <b>
+                          {item.enrolledMembers} / {item.numberOfMembers}
+                        </b>
+                      </li>
+                      {item.location ? (
+                        <li>
+                          Location <b>{item.location}</b>
+                        </li>
+                      ) : null}
+                    </ul>
+                    <button type="button" className="btn gold" onClick={() => startJoin(item)}>
+                      Join now
+                    </button>
+                  </article>
+                </Reveal>
+              ))
+            : schemes.map((item, index) => (
+                <Reveal key={`${item.value}-${item.months}`} className={`d${index}`}>
+                  <article className={`scheme${item.popular ? ' popular' : ''}`}>
+                    {item.popular ? <span className="tag">Most joined</span> : null}
+                    <p className="scheme-term">{item.months} months</p>
+                    <h3>{item.value}</h3>
+                    <ul>
+                      <li>
+                        Contribution <b>{item.contribution}</b>
+                      </li>
+                      <li>
+                        Benefit <b>{item.bonus}</b>
+                      </li>
+                      <li>
+                        About <b>{item.monthly}</b> / month
+                      </li>
+                    </ul>
+                    <button type="button" className="btn gold" onClick={() => go('join')}>
+                      Join now
+                    </button>
+                  </article>
+                </Reveal>
+              ))}
         </div>
       </section>
 
@@ -425,10 +504,10 @@ export default function App() {
         </div>
       </section>
 
-      <section className="contact" id="contact">
+      <section className="contact" id="join">
         <Reveal>
-          <p className="kicker">Join a scheme</p>
-          <h2>Tell us your goal. We will suggest a group.</h2>
+          <p className="kicker">Join now</p>
+          <h2>Share your details. We will call you about the group.</h2>
           <ul className="contact-meta">
             <li>
               <UserRound size={16} /> {company.contactName}
@@ -453,34 +532,75 @@ export default function App() {
           {sent ? (
             <p className="thanks">Thank you. A counsellor will call you on the number you shared.</p>
           ) : (
-            <form onSubmit={onContact}>
+            <form onSubmit={(event) => void onContact(event)}>
               <label>
                 Name
-                <input name="name" required autoComplete="name" />
+                <input
+                  name="name"
+                  required
+                  autoComplete="name"
+                  value={memberName}
+                  onChange={(event) => setMemberName(event.target.value)}
+                />
               </label>
               <label>
                 Mobile
-                <input name="phone" required inputMode="tel" autoComplete="tel" />
+                <input
+                  name="phone"
+                  required
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={10}
+                  value={mobileNumber}
+                  onChange={(event) => setMobileNumber(event.target.value.replace(/\D/g, '').slice(0, 10))}
+                />
               </label>
               <label>
-                Scheme interest
-                <select name="scheme" defaultValue="">
+                Location
+                <input
+                  name="location"
+                  required
+                  value={location}
+                  onChange={(event) => setLocation(event.target.value)}
+                  placeholder="City / area"
+                />
+              </label>
+              <label>
+                Group name
+                <select
+                  name="group"
+                  required={liveGroups.length > 0}
+                  value={groupId === '' ? '' : String(groupId)}
+                  onChange={(event) => {
+                    const nextId = event.target.value ? Number(event.target.value) : '';
+                    setGroupId(nextId);
+                    const next = liveGroups.find((item) => item.groupId === nextId);
+                    if (next) setChitAmount(next.totalChitValue ? String(next.totalChitValue) : '');
+                  }}
+                >
                   <option value="" disabled>
-                    Select a plan
+                    Select a group
                   </option>
-                  {schemes.map((item) => (
-                    <option key={`${item.months}-${item.value}`} value={item.value}>
-                      {item.months} months · {item.value}
+                  {liveGroups.map((item) => (
+                    <option key={item.groupId} value={item.groupId}>
+                      {item.groupName}
                     </option>
                   ))}
                 </select>
               </label>
-              <label className="wide">
-                Message
-                <textarea name="message" rows={4} placeholder="When do you want to start?" />
+              <label>
+                Chit amount
+                <input
+                  name="chitAmount"
+                  required
+                  inputMode="decimal"
+                  value={chitAmount}
+                  onChange={(event) => setChitAmount(event.target.value)}
+                />
               </label>
-              <button className="btn gold lg" type="submit">
-                Request a callback
+              {joinError ? <p className="join-error">{joinError}</p> : null}
+              <button className="btn gold lg" type="submit" disabled={joinBusy}>
+                {joinBusy ? 'Sending…' : 'Join now'}
               </button>
             </form>
           )}

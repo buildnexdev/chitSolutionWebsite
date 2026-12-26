@@ -23,7 +23,7 @@ export const nav = [
   { id: 'how', label: 'How it works' },
   { id: 'about', label: 'About' },
   { id: 'app', label: 'Member app' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'join', label: 'Join now' },
 ] as const;
 
 export const stats = [

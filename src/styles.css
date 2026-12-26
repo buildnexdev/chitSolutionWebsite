@@ -910,6 +910,13 @@ form textarea {
   border-radius: 16px;
 }
 
+.join-error {
+  grid-column: 1 / -1;
+  color: #b42318;
+  font-weight: 700;
+  margin: 0;
+}
+
 .foot {
   background: var(--navy);
   color: #d7e0ea;
