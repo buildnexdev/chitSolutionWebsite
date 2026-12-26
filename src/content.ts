@@ -3,6 +3,8 @@ export const APP_LOGIN_URL =
 
 export const PLAY_STORE_URL = '#app';
 
+export const COMPANY_LOGO = '/brand/chit-solution-logo.png';
+
 export const company = {
   name: 'Chit Solution',
   legal: 'Chit Solution Chit Funds',

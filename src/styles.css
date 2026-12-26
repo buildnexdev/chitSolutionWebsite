@@ -96,14 +96,13 @@ a {
 }
 
 .logo-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  color: #fff;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 12%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(232, 197, 71, 0.45);
   animation: logoPulse 3.2s ease-in-out infinite;
 }
 
@@ -917,6 +916,20 @@ form textarea {
   padding: 36px 6vw 28px;
   display: grid;
   gap: 16px;
+}
+
+.foot-brand {
+  display: grid;
+  gap: 10px;
+}
+
+.foot-logo {
+  width: min(180px, 70vw);
+  height: auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 10px;
+  object-fit: contain;
 }
 
 .foot a {

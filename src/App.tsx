@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   APP_LOGIN_URL,
+  COMPANY_LOGO,
   advantages,
   company,
   nav,
@@ -112,7 +113,14 @@ export default function App() {
 
       <header className="nav">
         <a className="logo" href="#home" onClick={(e) => (e.preventDefault(), go('home'))}>
-          <span className="logo-mark">CS</span>
+          <img
+            className="logo-mark"
+            src={COMPANY_LOGO}
+            alt=""
+            width={44}
+            height={44}
+            decoding="async"
+          />
           <span>
             <strong>{company.name}</strong>
             <em>Chit Funds</em>
@@ -480,8 +488,15 @@ export default function App() {
       </section>
 
       <footer className="foot">
-        <div>
-          <strong>{company.name}</strong>
+        <div className="foot-brand">
+          <img
+            className="foot-logo"
+            src={COMPANY_LOGO}
+            alt={company.name}
+            width={180}
+            height={180}
+            decoding="async"
+          />
           <p>Group savings with a clear book. Member app for dues and receipts.</p>
         </div>
         <div>
