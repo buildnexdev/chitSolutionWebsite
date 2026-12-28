@@ -21,7 +21,6 @@ import {
   advantages,
   company,
   nav,
-  schemes,
   stats,
   steps,
   stories,
@@ -376,60 +375,43 @@ export default function App() {
           </p>
         </Reveal>
         <div className="scheme-grid">
-          {liveGroups.length > 0
-            ? liveGroups.map((item, index) => (
-                <Reveal key={item.groupId} className={`d${index}`}>
-                  <article className="scheme">
-                    <p className="scheme-term">{item.chitType || 'Group'}</p>
-                    <h3>{item.groupName}</h3>
-                    <ul>
+          {liveGroups.length > 0 ? (
+            liveGroups.map((item, index) => (
+              <Reveal key={item.groupId} className={`d${index}`}>
+                <article className="scheme">
+                  <p className="scheme-term">{item.chitType || 'Group'}</p>
+                  <h3>{item.groupName}</h3>
+                  <ul>
+                    <li>
+                      Chit amount <b>{inr(item.totalChitValue)}</b>
+                    </li>
+                    <li>
+                      Monthly <b>{inr(item.monthlySubscriptionAmount)}</b>
+                    </li>
+                    <li>
+                      Members{' '}
+                      <b>
+                        {item.enrolledMembers} / {item.numberOfMembers}
+                      </b>
+                    </li>
+                    {item.location ? (
                       <li>
-                        Chit amount <b>{inr(item.totalChitValue)}</b>
+                        Location <b>{item.location}</b>
                       </li>
-                      <li>
-                        Monthly <b>{inr(item.monthlySubscriptionAmount)}</b>
-                      </li>
-                      <li>
-                        Members{' '}
-                        <b>
-                          {item.enrolledMembers} / {item.numberOfMembers}
-                        </b>
-                      </li>
-                      {item.location ? (
-                        <li>
-                          Location <b>{item.location}</b>
-                        </li>
-                      ) : null}
-                    </ul>
-                    <button type="button" className="btn gold" onClick={() => startJoin(item)}>
-                      Join now
-                    </button>
-                  </article>
-                </Reveal>
-              ))
-            : schemes.map((item, index) => (
-                <Reveal key={`${item.value}-${item.months}`} className={`d${index}`}>
-                  <article className={`scheme${item.popular ? ' popular' : ''}`}>
-                    {item.popular ? <span className="tag">Most joined</span> : null}
-                    <p className="scheme-term">{item.months} months</p>
-                    <h3>{item.value}</h3>
-                    <ul>
-                      <li>
-                        Contribution <b>{item.contribution}</b>
-                      </li>
-                      <li>
-                        Benefit <b>{item.bonus}</b>
-                      </li>
-                      <li>
-                        About <b>{item.monthly}</b> / month
-                      </li>
-                    </ul>
-                    <button type="button" className="btn gold" onClick={() => go('join')}>
-                      Join now
-                    </button>
-                  </article>
-                </Reveal>
-              ))}
+                    ) : null}
+                  </ul>
+                  <button type="button" className="btn gold" onClick={() => startJoin(item)}>
+                    Join now
+                  </button>
+                </article>
+              </Reveal>
+            ))
+          ) : (
+            <p className="lead">
+              No groups are listed yet. In staff Chit Group, turn Website On for a group — it
+              appears here with the same name, amount, and member count.
+            </p>
+          )}
         </div>
       </section>
 
