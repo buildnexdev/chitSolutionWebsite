@@ -5,6 +5,23 @@ export const PLAY_STORE_URL = '#app';
 
 export const COMPANY_LOGO = '/brand/chit-solution-logo.png';
 
+export const photos = {
+  hero: '/images/chit/hero-family.jpg',
+  coins: '/images/chit/rupees-coins.jpg',
+  auction: '/images/chit/group-auction.jpg',
+  branch: '/images/chit/branch-counter.jpg',
+  app: '/images/chit/member-app.jpg',
+};
+
+export const footerPhotos = [
+  '/images/chit/footer-passbook.jpg',
+  '/images/chit/footer-shop.jpg',
+  '/images/chit/footer-gold.jpg',
+  '/images/chit/footer-collection.jpg',
+] as const;
+
+export const stepPhotos = [photos.coins, photos.auction, photos.branch, photos.app] as const;
+
 export const company = {
   name: 'Chit Solution',
   legal: 'Chit Solution Chit Funds',
@@ -23,7 +40,7 @@ export const nav = [
   { id: 'how', label: 'How it works' },
   { id: 'about', label: 'About' },
   { id: 'app', label: 'Member app' },
-  { id: 'join', label: 'Join now' },
+  { id: 'join', label: 'Contact' },
 ] as const;
 
 export const stats = [

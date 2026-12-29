@@ -15,19 +15,26 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import GroupModal from './GroupModal';
+import JoinForm from './JoinForm';
 import {
   APP_LOGIN_URL,
   COMPANY_LOGO,
   advantages,
   company,
+  footerPhotos,
   nav,
+  photos,
+  stepPhotos,
   stats,
   steps,
   stories,
 } from './content';
 import {
+  fetchPublicBranches,
   fetchPublicChitGroups,
   submitWebsiteEnquiry,
+  type PublicBranch,
   type PublicChitGroup,
 } from './publicApi';
 
@@ -95,11 +102,15 @@ function CountUp({ to, suffix }: { to: number; suffix: string }) {
 
 export default function App() {
   const [menu, setMenu] = useState(false);
+  const [hero, setHero] = useState(0);
+  const [liveGroups, setLiveGroups] = useState<PublicChitGroup[]>([]);
+  const [branches, setBranches] = useState<PublicBranch[]>([]);
+  const [openGroup, setOpenGroup] = useState<PublicChitGroup | null>(null);
+  const [joinGroupId, setJoinGroupId] = useState<number | ''>('');
+  const [joinOpen, setJoinOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinBusy, setJoinBusy] = useState(false);
-  const [hero, setHero] = useState(0);
-  const [liveGroups, setLiveGroups] = useState<PublicChitGroup[]>([]);
   const [memberName, setMemberName] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [location, setLocation] = useState('');
@@ -115,6 +126,9 @@ export default function App() {
     void fetchPublicChitGroups()
       .then(setLiveGroups)
       .catch(() => setLiveGroups([]));
+    void fetchPublicBranches()
+      .then(setBranches)
+      .catch(() => setBranches([]));
   }, []);
 
   const go = (id: string) => {
@@ -122,15 +136,13 @@ export default function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const selectedGroup = liveGroups.find((item) => item.groupId === groupId) ?? null;
-
   const startJoin = (group?: PublicChitGroup) => {
-    if (group) {
-      setGroupId(group.groupId);
-      setChitAmount(group.totalChitValue ? String(group.totalChitValue) : '');
-    }
-    go('join');
+    setOpenGroup(null);
+    setJoinGroupId(group?.groupId ?? '');
+    setJoinOpen(true);
   };
+
+  const selectedGroup = liveGroups.find((item) => item.groupId === groupId) ?? null;
 
   const onContact = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -139,10 +151,15 @@ export default function App() {
     try {
       await submitWebsiteEnquiry({
         memberName: memberName.trim(),
+        fatherName: '',
         mobileNumber: mobileNumber.replace(/\D/g, ''),
         location: location.trim(),
+        address: '',
+        email: '',
         groupId: typeof groupId === 'number' ? groupId : null,
         groupName: selectedGroup?.groupName ?? '',
+        branchId: selectedGroup?.branchId ?? null,
+        branchName: selectedGroup?.branchName ?? '',
         chitAmount: Number(chitAmount) || selectedGroup?.totalChitValue || 0,
       });
       setSent(true);
@@ -180,6 +197,10 @@ export default function App() {
               href={`#${item.id}`}
               onClick={(e) => {
                 e.preventDefault();
+                if (item.id === 'join') {
+                  startJoin();
+                  return;
+                }
                 go(item.id);
               }}
             >
@@ -190,7 +211,7 @@ export default function App() {
         <a className="btn ghost" href={APP_LOGIN_URL}>
           Staff login
         </a>
-        <button className="btn gold" type="button" onClick={() => go('join')}>
+        <button className="btn gold" type="button" onClick={() => startJoin()}>
           Join now
         </button>
         <button className="burger" type="button" aria-label="Menu" onClick={() => setMenu((o) => !o)}>
@@ -199,6 +220,7 @@ export default function App() {
       </header>
 
       <section className="hero" id="home">
+        <img className="hero-photo" src={photos.hero} alt="Families saving together through chit funds" />
         <div className="hero-glow" aria-hidden="true" />
         <div className="hero-particles" aria-hidden="true">
           {Array.from({ length: 14 }, (_, i) => (
@@ -246,7 +268,8 @@ export default function App() {
           <button type="button" className={hero === 1 ? 'is-on' : ''} onClick={() => setHero(1)} />
         </div>
         </div>
-        <div className="chit-scene" aria-hidden="true">
+        <div className="chit-scene">
+          <img className="scene-photo" src={photos.coins} alt="Indian rupees and chit savings" />
           <div className="scene-top">
             <span className="cs-pill">Chit Solution</span>
             <span className="month-pill">Month 8 of 20</span>
@@ -345,6 +368,9 @@ export default function App() {
           </ul>
         </Reveal>
         <Reveal className="delay">
+          <figure className="photo-frame">
+            <img src={photos.auction} alt="Members at a chit auction" />
+          </figure>
           <div className="panel float">
             <Landmark size={28} />
             <h3>Why members stay</h3>
@@ -379,6 +405,11 @@ export default function App() {
             liveGroups.map((item, index) => (
               <Reveal key={item.groupId} className={`d${index}`}>
                 <article className="scheme">
+                  <img
+                    className="scheme-photo"
+                    src={index % 2 === 0 ? photos.coins : photos.branch}
+                    alt=""
+                  />
                   <p className="scheme-term">{item.chitType || 'Group'}</p>
                   <h3>{item.groupName}</h3>
                   <ul>
@@ -400,9 +431,14 @@ export default function App() {
                       </li>
                     ) : null}
                   </ul>
-                  <button type="button" className="btn gold" onClick={() => startJoin(item)}>
-                    Join now
-                  </button>
+                  <div className="scheme-actions">
+                    <button type="button" className="btn light" onClick={() => setOpenGroup(item)}>
+                      Members
+                    </button>
+                    <button type="button" className="btn gold" onClick={() => startJoin(item)}>
+                      Join now
+                    </button>
+                  </div>
                 </article>
               </Reveal>
             ))
@@ -424,6 +460,7 @@ export default function App() {
           {steps.map((item, index) => (
             <Reveal key={item.n} className={`d${index}`}>
               <article>
+                <img className="step-photo" src={stepPhotos[index] ?? photos.coins} alt="" />
                 <span>{item.n}</span>
                 <h3>{item.title}</h3>
                 <p>{item.text}</p>
@@ -452,6 +489,7 @@ export default function App() {
 
       <section className="app-cta" id="app">
         <Reveal>
+          <img className="app-photo" src={photos.app} alt="Member checking chit dues on the phone" />
           <Smartphone size={36} />
           <h2>The member app, in your pocket</h2>
           <p>
@@ -488,7 +526,7 @@ export default function App() {
 
       <section className="contact" id="join">
         <Reveal>
-          <p className="kicker">Join now</p>
+          <p className="kicker">Contact</p>
           <h2>Share your details. We will call you about the group.</h2>
           <ul className="contact-meta">
             <li>
@@ -582,30 +620,70 @@ export default function App() {
               </label>
               {joinError ? <p className="join-error">{joinError}</p> : null}
               <button className="btn gold lg" type="submit" disabled={joinBusy}>
-                {joinBusy ? 'Sending…' : 'Join now'}
+                {joinBusy ? 'Sending…' : 'Send'}
               </button>
             </form>
           )}
         </Reveal>
       </section>
 
-      <footer className="foot">
-        <div className="foot-brand">
-          <img
-            className="foot-logo"
-            src={COMPANY_LOGO}
-            alt={company.name}
-            width={180}
-            height={180}
-            decoding="async"
-          />
-          <p>Group savings with a clear book. Member app for dues and receipts.</p>
+      {openGroup ? (
+        <GroupModal
+          group={openGroup}
+          onClose={() => setOpenGroup(null)}
+          onJoin={(group) => startJoin(group)}
+        />
+      ) : null}
+      {joinOpen ? (
+        <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="join-modal-title">
+          <div className="modal-card">
+            <header className="modal-head">
+              <div>
+                <p className="kicker">Enrolment</p>
+                <h3 id="join-modal-title">Join now</h3>
+              </div>
+              <button type="button" className="modal-x" aria-label="Close" onClick={() => setJoinOpen(false)}>
+                <X size={18} />
+              </button>
+            </header>
+            <JoinForm groups={liveGroups} branches={branches} initialGroupId={joinGroupId} />
+          </div>
         </div>
-        <div>
-          <a href="#schemes">Schemes</a>
-          <a href="#how">How it works</a>
-          <a href="#app">Member app</a>
-          <a href={APP_LOGIN_URL}>Staff login</a>
+      ) : null}
+
+      <footer className="foot">
+        <img className="foot-bg" src={photos.auction} alt="" />
+        <div className="foot-grid">
+          <div className="foot-brand">
+            <img
+              className="foot-logo"
+              src={COMPANY_LOGO}
+              alt={company.name}
+              width={180}
+              height={180}
+              decoding="async"
+            />
+            <p>Group savings with a clear book. Member app for dues and receipts.</p>
+            <div className="foot-links">
+              <a href="#schemes" onClick={(e) => (e.preventDefault(), go('schemes'))}>
+                Schemes
+              </a>
+              <a href="#how" onClick={(e) => (e.preventDefault(), go('how'))}>
+                How it works
+              </a>
+              <a href="#app" onClick={(e) => (e.preventDefault(), go('app'))}>
+                Member app
+              </a>
+              <a href={APP_LOGIN_URL}>Staff login</a>
+            </div>
+          </div>
+          <div className="foot-gallery" aria-hidden="true">
+            {footerPhotos.map((src, index) => (
+              <figure key={src} className={`fg-card fg-${index}`}>
+                <img src={src} alt="" />
+              </figure>
+            ))}
+          </div>
         </div>
         <p>© {new Date().getFullYear()} {company.legal}. All rights reserved.</p>
         <p className="credit">
