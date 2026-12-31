@@ -3,12 +3,15 @@ import {
   BadgeCheck,
   CalendarClock,
   Download,
+  Eye,
+  Handshake,
   Landmark,
   Mail,
   MapPin,
   Menu,
   Phone,
   ShieldCheck,
+  TrendingUp,
   Smartphone,
   Sparkles,
   UserRound,
@@ -22,13 +25,15 @@ import {
   COMPANY_LOGO,
   advantages,
   company,
+  copy,
   footerPhotos,
   nav,
   photos,
+  sampleSchemes,
   stepPhotos,
-  stats,
   steps,
   stories,
+  type Lang,
 } from './content';
 import {
   fetchPublicBranches,
@@ -68,41 +73,11 @@ function Reveal({ children, className = '' }: { children: ReactNode; className?:
   );
 }
 
-function CountUp({ to, suffix }: { to: number; suffix: string }) {
-  const [n, setN] = useState(0);
-  const ref = useRef<HTMLSpanElement>(null);
-  const started = useRef(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting || started.current) return;
-      started.current = true;
-      const start = performance.now();
-      const tick = (now: number) => {
-        const t = Math.min(1, (now - start) / 1200);
-        const eased = 1 - (1 - t) ** 3;
-        setN(Math.round(to * eased));
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [to]);
-
-  return (
-    <span ref={ref}>
-      {n.toLocaleString('en-IN')}
-      {suffix}
-    </span>
-  );
-}
-
 export default function App() {
   const [menu, setMenu] = useState(false);
+  const [lang, setLang] = useState<Lang>('en');
   const [hero, setHero] = useState(0);
+  const t = copy[lang];
   const [liveGroups, setLiveGroups] = useState<PublicChitGroup[]>([]);
   const [branches, setBranches] = useState<PublicBranch[]>([]);
   const [openGroup, setOpenGroup] = useState<PublicChitGroup | null>(null);
@@ -171,52 +146,76 @@ export default function App() {
   };
 
   return (
-    <div className="site">
+    <div className="site" lang={lang === 'ta' ? 'ta' : 'en'}>
       <div className="orb orb-a" aria-hidden="true" />
       <div className="orb orb-b" aria-hidden="true" />
 
-      <header className="nav">
-        <a className="logo" href="#home" onClick={(e) => (e.preventDefault(), go('home'))}>
-          <img
-            className="logo-mark"
-            src={COMPANY_LOGO}
-            alt=""
-            width={44}
-            height={44}
-            decoding="async"
-          />
-          <span>
-            <strong>{company.name}</strong>
-            <em>Chit Funds</em>
-          </span>
-        </a>
-        <nav className={menu ? 'is-open' : ''}>
-          {nav.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              onClick={(e) => {
-                e.preventDefault();
-                if (item.id === 'join') {
-                  startJoin();
-                  return;
-                }
-                go(item.id);
-              }}
-            >
-              {item.label}
+      <div className="topbar">
+        <div className="bar-inner">
+          <div className="topbar-left">
+            <a href={`tel:+91${company.phone}`}>
+              <Phone size={14} /> {company.phoneDisplay}
             </a>
-          ))}
-        </nav>
-        <a className="btn ghost" href={APP_LOGIN_URL}>
-          Staff login
-        </a>
-        <button className="btn gold" type="button" onClick={() => startJoin()}>
-          Join now
-        </button>
-        <button className="burger" type="button" aria-label="Menu" onClick={() => setMenu((o) => !o)}>
-          {menu ? <X size={20} /> : <Menu size={20} />}
-        </button>
+            <a href={`mailto:${company.email}`}>
+              <Mail size={14} /> {company.email}
+            </a>
+            <span>
+              <MapPin size={14} /> {company.city}
+            </span>
+          </div>
+          <div className="topbar-right">
+            <a href={APP_LOGIN_URL}>{t.memberLogin}</a>
+            <div className="lang-toggle" role="group" aria-label="Language">
+              <button type="button" className={lang === 'en' ? 'is-on' : ''} onClick={() => setLang('en')}>
+                English
+              </button>
+              <button type="button" className={lang === 'ta' ? 'is-on' : ''} onClick={() => setLang('ta')}>
+                தமிழ்
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <header className="nav">
+        <div className="bar-inner nav-inner">
+          <a className="logo" href="#home" onClick={(e) => (e.preventDefault(), go('home'))}>
+            <img
+              className="logo-mark"
+              src={COMPANY_LOGO}
+              alt=""
+              width={44}
+              height={44}
+              decoding="async"
+            />
+            <span>
+              <strong>{company.name}</strong>
+              <em>PVT LTD</em>
+            </span>
+          </a>
+          <nav className={menu ? 'is-open' : ''}>
+            {nav.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(item.id);
+                }}
+              >
+                {item[lang]}
+              </a>
+            ))}
+          </nav>
+          <div className="nav-cta">
+            <button className="btn gold" type="button" onClick={() => startJoin()}>
+              {t.joinNow}
+            </button>
+            <button className="burger" type="button" aria-label="Menu" onClick={() => setMenu((o) => !o)}>
+              {menu ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
       </header>
 
       <section className="hero" id="home">
@@ -231,36 +230,28 @@ export default function App() {
         <div className="hero-copy">
         <div className={`hero-slide${hero === 0 ? ' is-on' : ''}`}>
           <p className="kicker pop-in">
-            <Sparkles size={14} /> Trusted chit funds
+            <Sparkles size={14} /> {company.legal}
           </p>
           <h1>
-            <span className="line">Secure savings.</span>
-            <em className="line delay-text"> Guaranteed turns.</em>
+            <span className="line">{t.heroTitle}</span>
           </h1>
-          <p className="lead fade-later">
-            Flexible 12 and 20 month schemes, transparent auctions, and a member app for dues and
-            receipts — built for families and small businesses.
-          </p>
+          <p className="lead fade-later">{t.heroLead}</p>
         </div>
         <div className={`hero-slide${hero === 1 ? ' is-on' : ''}`}>
           <p className="kicker pop-in">
-            <ShieldCheck size={14} /> Daily · Weekly · Monthly
+            <ShieldCheck size={14} /> {company.tagline}
           </p>
           <h1>
-            <span className="line">Pay the way you earn.</span>
-            <em className="line delay-text"> Collect on time.</em>
+            <span className="line">{t.heroTitle2}</span>
           </h1>
-          <p className="lead fade-later">
-            Join a group that matches your goal — from ₹75,000 to ₹10 lakh — with staff who know
-            chit operations, not generic finance talk.
-          </p>
+          <p className="lead fade-later">{t.heroLead2}</p>
         </div>
         <div className="hero-actions fade-later">
           <button className="btn gold lg shine" type="button" onClick={() => go('schemes')}>
-            View groups <ArrowRight className="nudge" size={18} />
+            {t.viewGroups} <ArrowRight className="nudge" size={18} />
           </button>
           <button className="btn light lg" type="button" onClick={() => go('how')}>
-            How a chit works
+            {t.howWorks}
           </button>
         </div>
         <div className="hero-dots" aria-hidden="true">
@@ -271,7 +262,7 @@ export default function App() {
         <div className="chit-scene">
           <img className="scene-photo" src={photos.coins} alt="Indian rupees and chit savings" />
           <div className="scene-top">
-            <span className="cs-pill">Chit Solution</span>
+            <span className="cs-pill">SAI CHIT FUNDS</span>
             <span className="month-pill">Month 8 of 20</span>
           </div>
           <div className="scene-stage">
@@ -321,51 +312,45 @@ export default function App() {
         </div>
         <div className="marquee" aria-hidden="true">
           <div className="marquee-track">
-            {['Transparent auctions', 'Daily · Weekly · Monthly', 'Digital receipts', 'Member app', 'On-time payouts', 'Flexible schemes'].map(
-              (item) => (
-                <span key={item}>{item}</span>
-              )
-            )}
-            {['Transparent auctions', 'Daily · Weekly · Monthly', 'Digital receipts', 'Member app', 'On-time payouts', 'Flexible schemes'].map(
-              (item) => (
-                <span key={`${item}-b`}>{item}</span>
-              )
-            )}
+            {[...t.trustPills, company.tagline].map((item) => (
+              <span key={item}>{item}</span>
+            ))}
+            {[...t.trustPills, company.tagline].map((item) => (
+              <span key={`${item}-b`}>{item}</span>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="stats">
-        {stats.map((item) => (
-          <Reveal key={item.label}>
+      <section className="stats trust-pills">
+        {t.trustPills.map((item) => (
+          <Reveal key={item}>
             <strong>
-              <CountUp to={item.value} suffix={item.suffix} />
+              <BadgeCheck size={22} />
             </strong>
-            <span>{item.label}</span>
+            <span>{item}</span>
           </Reveal>
         ))}
       </section>
 
       <section className="split" id="about">
         <Reveal>
-          <p className="kicker">About us</p>
-          <h2>Your progress partner for group savings</h2>
-          <p>
-            Chit Solution runs registered chit groups with a simple promise: clear instalments, fair
-            auctions, and payouts on the date we commit. Members stay informed through the app —
-            groups, collections, dues, and receipts — without chasing the branch for paper.
-          </p>
+          <p className="kicker">{t.aboutKicker}</p>
+          <h2>{t.aboutTitle}</h2>
+          <p className="brand-line">{company.tagline}</p>
+          {t.aboutBody.map((para) => (
+            <p key={para.slice(0, 40)}>{para}</p>
+          ))}
+          <h3 className="subhead">{t.commitmentTitle}</h3>
           <ul className="checks">
-            <li>
-              <BadgeCheck size={18} /> Transparent auction process
-            </li>
-            <li>
-              <BadgeCheck size={18} /> Flexible daily, weekly, monthly pay
-            </li>
-            <li>
-              <BadgeCheck size={18} /> Digital receipts in the member app
-            </li>
+            {t.commitment.map((item) => (
+              <li key={item}>
+                <BadgeCheck size={18} /> {item}
+              </li>
+            ))}
           </ul>
+          <h3 className="subhead">{t.philosophyTitle}</h3>
+          <p className="promise">“{company.philosophy}”</p>
         </Reveal>
         <Reveal className="delay">
           <figure className="photo-frame">
@@ -373,32 +358,91 @@ export default function App() {
           </figure>
           <div className="panel float">
             <Landmark size={28} />
-            <h3>Why members stay</h3>
-            <p>
-              Staff treat every ticket as a household plan. Collections are recorded the same day.
-              Prize money is not delayed for “processing”.
-            </p>
-            <div className="mini-stats">
-              <div>
-                <b>15+</b>
-                <span>Years</span>
-              </div>
-              <div>
-                <b>ISO</b>
-                <span>Quality focus</span>
-              </div>
-            </div>
+            <h3>{t.whyTitle}</h3>
+            <ul className="checks">
+              {t.why.map((item) => (
+                <li key={item}>
+                  <BadgeCheck size={16} /> {item}
+                </li>
+              ))}
+            </ul>
+            <p>{t.whyGrow}</p>
           </div>
         </Reveal>
       </section>
 
+      <section className="band vision-band" id="vision">
+        <Reveal>
+          <p className="kicker">{t.visionKicker}</p>
+          <h2>{t.visionShort}</h2>
+          <p className="lead">{t.vision}</p>
+        </Reveal>
+        <Reveal>
+          <p className="kicker">{t.missionKicker}</p>
+        </Reveal>
+        <div className="cards">
+          {t.mission.map((item, index) => (
+            <Reveal key={item.title} className={`d${index}`}>
+              <article>
+                <h3>
+                  {index + 1}. {item.title}
+                </h3>
+                <p>{item.text}</p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+        <Reveal>
+          <p className="kicker">{t.valuesKicker}</p>
+        </Reveal>
+        <div className="values-grid">
+          {t.values.map((item, index) => {
+            const Icon = [Handshake, Eye, ShieldCheck, TrendingUp][index] ?? Handshake;
+            return (
+              <Reveal key={item.title} className={`d${index}`}>
+                <article className="value-card">
+                  <span className="value-icon">
+                    <Icon size={36} strokeWidth={1.75} />
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </article>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="band" id="schemes">
         <Reveal>
-          <p className="kicker">Chit groups</p>
-          <h2>Groups open to join</h2>
-          <p className="lead">
-            These are the same groups from Chit Solution. Member count is live from enrolment.
-          </p>
+          <h2>{t.schemesKicker}</h2>
+          <p className="lead">{t.schemesLead}</p>
+        </Reveal>
+        <div className="scheme-grid sample-schemes">
+          {sampleSchemes.map((item) => (
+            <article key={item.value} className="scheme sample-scheme">
+              <h3>{item.value}</h3>
+              <p>
+                {item.members} members · {item.months} months
+              </p>
+              <p>
+                <b>{item.monthly}</b> / month
+              </p>
+              <button type="button" className="btn gold" onClick={() => startJoin()}>
+                {t.enquire}
+              </button>
+            </article>
+          ))}
+          <article className="scheme sample-scheme">
+            <h3>{t.customScheme}</h3>
+            <p>{t.customSchemeText}</p>
+            <button type="button" className="btn gold" onClick={() => startJoin()}>
+              {t.enquire}
+            </button>
+          </article>
+        </div>
+        <Reveal>
+          <h2>{t.liveGroupsTitle}</h2>
         </Reveal>
         <div className="scheme-grid">
           {liveGroups.length > 0 ? (
@@ -443,18 +487,15 @@ export default function App() {
               </Reveal>
             ))
           ) : (
-            <p className="lead">
-              No groups are listed yet. In staff Chit Group, turn Website On for a group — it
-              appears here with the same name, amount, and member count.
-            </p>
+            <p className="lead">{t.liveGroupsEmpty}</p>
           )}
         </div>
       </section>
 
       <section id="how">
         <Reveal>
-          <p className="kicker">How it works</p>
-          <h2>Four steps. No mystery.</h2>
+          <p className="kicker">{t.howKicker}</p>
+          <h2>{t.howTitle}</h2>
         </Reveal>
         <div className="steps">
           {steps.map((item, index) => (
@@ -472,8 +513,8 @@ export default function App() {
 
       <section className="band">
         <Reveal>
-          <p className="kicker">The advantage</p>
-          <h2>Built around how chits actually run</h2>
+          <p className="kicker">{t.whyTitle}</p>
+          <h2>{t.whyGrow}</h2>
         </Reveal>
         <div className="cards">
           {advantages.map((item, index) => (
@@ -491,14 +532,12 @@ export default function App() {
         <Reveal>
           <img className="app-photo" src={photos.app} alt="Member checking chit dues on the phone" />
           <Smartphone size={36} />
-          <h2>The member app, in your pocket</h2>
-          <p>
-            Sign in with your registered mobile number and password. See groups, collections, dues,
-            payment receipts, and your profile. Read only — nothing to fill at the counter.
-          </p>
+          <p className="kicker">{t.appKicker}</p>
+          <h2>{t.appTitle}</h2>
+          <p>{t.appLead}</p>
           <div className="hero-actions">
             <a className="btn gold lg" href={APP_LOGIN_URL}>
-              <Download size={18} /> Get the app experience
+              <Download size={18} /> {t.appCta}
             </a>
           </div>
         </Reveal>
@@ -524,10 +563,18 @@ export default function App() {
         </div>
       </section>
 
+      <section className="band" id="notices">
+        <Reveal>
+          <p className="kicker">{t.noticesKicker}</p>
+          <h2>{t.noticesTitle}</h2>
+          <p className="lead">{t.noticesBody}</p>
+        </Reveal>
+      </section>
+
       <section className="contact" id="join">
         <Reveal>
-          <p className="kicker">Contact</p>
-          <h2>Share your details. We will call you about the group.</h2>
+          <p className="kicker">{t.contactKicker}</p>
+          <h2>{t.contactTitle}</h2>
           <ul className="contact-meta">
             <li>
               <UserRound size={16} /> {company.contactName}
@@ -550,7 +597,7 @@ export default function App() {
         </Reveal>
         <Reveal className="delay">
           {sent ? (
-            <p className="thanks">Thank you. A counsellor will call you on the number you shared.</p>
+            <p className="thanks">{t.thanks}</p>
           ) : (
             <form onSubmit={(event) => void onContact(event)}>
               <label>
@@ -663,18 +710,24 @@ export default function App() {
               height={180}
               decoding="async"
             />
-            <p>Group savings with a clear book. Member app for dues and receipts.</p>
+            <p>{t.footerLine}</p>
+            <p>
+              {t.contactOffice}: {company.address}
+            </p>
+            <p>
+              {company.phoneDisplay} · {company.email}
+            </p>
             <div className="foot-links">
               <a href="#schemes" onClick={(e) => (e.preventDefault(), go('schemes'))}>
-                Schemes
+                {nav[2][lang]}
               </a>
-              <a href="#how" onClick={(e) => (e.preventDefault(), go('how'))}>
-                How it works
+              <a href="#about" onClick={(e) => (e.preventDefault(), go('about'))}>
+                {nav[1][lang]}
               </a>
               <a href="#app" onClick={(e) => (e.preventDefault(), go('app'))}>
-                Member app
+                {nav[3][lang]}
               </a>
-              <a href={APP_LOGIN_URL}>Staff login</a>
+              <a href={APP_LOGIN_URL}>{t.memberLogin}</a>
             </div>
           </div>
           <div className="foot-gallery" aria-hidden="true">
